@@ -12,6 +12,11 @@ create table if not exists public.generations (
   created_at timestamptz not null default now()
 );
 
+alter table public.generations
+  add column if not exists generation_settings jsonb not null default '{}'::jsonb;
+
+notify pgrst, 'reload schema';
+
 create index if not exists generations_owner_created_idx
   on public.generations(owner_id, created_at desc);
 create index if not exists generations_public_share_idx
@@ -38,11 +43,14 @@ create policy "Owners can delete their generations"
   on public.generations for delete
   using (auth.uid() = owner_id);
 
+drop function if exists public.create_generation(uuid, text, text, uuid);
+
 create or replace function public.create_generation(
   p_id uuid,
   p_prompt text,
   p_model text,
-  p_parent_generation_id uuid
+  p_parent_generation_id uuid,
+  p_settings jsonb default '{}'::jsonb
 )
 returns void
 language plpgsql
@@ -90,20 +98,22 @@ begin
     prompt,
     model,
     status,
-    parent_generation_id
+    parent_generation_id,
+    generation_settings
   ) values (
     p_id,
     current_user_id,
     p_prompt,
     p_model,
     'running',
-    p_parent_generation_id
+    p_parent_generation_id,
+    coalesce(p_settings, '{}'::jsonb)
   );
 end;
 $$;
 
-revoke all on function public.create_generation(uuid, text, text, uuid) from public, anon;
-grant execute on function public.create_generation(uuid, text, text, uuid) to authenticated;
+revoke all on function public.create_generation(uuid, text, text, uuid, jsonb) from public, anon;
+grant execute on function public.create_generation(uuid, text, text, uuid, jsonb) to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('generated-images', 'generated-images', false, 20971520, array['image/png'])

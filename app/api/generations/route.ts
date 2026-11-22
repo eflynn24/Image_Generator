@@ -80,7 +80,15 @@ export async function POST(request: Request) {
     const prompt = String(form.get("prompt") ?? "").trim();
     const size = String(form.get("size") ?? "square");
     const requestedModel = String(form.get("model") ?? modelId);
+    const negativePrompt = String(form.get("negativePrompt") ?? "").trim().slice(0, 1000);
+    const steps = Number(form.get("steps") ?? 30);
+    const guidance = Number(form.get("guidance") ?? 1);
+    const strength = Number(form.get("strength") ?? 0.8);
+    const seedValue = String(form.get("seed") ?? "").trim();
+    const seed = seedValue ? Number(seedValue) : null;
+    const variantCount = Number(form.get("variantCount") ?? 1);
     const source = form.get("image");
+    const mask = form.get("mask");
     const sourceGenerationId = String(form.get("sourceGenerationId") ?? "").trim() || null;
     const parentId = sourceGenerationId;
 
@@ -89,6 +97,11 @@ export async function POST(request: Request) {
     }
     if (!allowedSizes.has(size)) return errorResponse("Choose a supported image size.", 400);
     if (!allowedModels.has(requestedModel)) return errorResponse("Choose a supported image model.", 400);
+    if (!Number.isInteger(steps) || steps < 20 || steps > 50) return errorResponse("Steps must be between 20 and 50.", 400);
+    if (!Number.isFinite(guidance) || guidance < 1 || guidance > 10) return errorResponse("Guidance must be between 1 and 10.", 400);
+    if (!Number.isFinite(strength) || strength < 0.1 || strength > 1) return errorResponse("Strength must be between 0.1 and 1.", 400);
+    if (seed !== null && (!Number.isInteger(seed) || seed < 0 || seed > 4294967295)) return errorResponse("Seed must be between 0 and 4294967295.", 400);
+    if (!Number.isInteger(variantCount) || variantCount < 1 || variantCount > 4) return errorResponse("Choose between 1 and 4 variants.", 400);
     if (source && !(source instanceof File)) return errorResponse("The source image is invalid.", 400);
     if (source instanceof File && sourceGenerationId) {
       return errorResponse("Choose either an uploaded source or a gallery image, not both.", 400);
@@ -98,6 +111,16 @@ export async function POST(request: Request) {
     }
     if (source instanceof File && !allowedImageTypes.has(source.type)) {
       return errorResponse("Use a PNG, JPEG, or WebP source image.", 400);
+    }
+    if (mask && !(mask instanceof File)) return errorResponse("The mask image is invalid.", 400);
+    if (mask instanceof File && !allowedImageTypes.has(mask.type)) {
+      return errorResponse("Use a PNG, JPEG, or WebP mask.", 400);
+    }
+    if (mask instanceof File && mask.size > maxUploadBytes) {
+      return errorResponse("Masks must be smaller than 20 MB.", 413);
+    }
+    if (mask instanceof File && !(source instanceof File || sourceGenerationId)) {
+      return errorResponse("A source image is required for mask editing.", 400);
     }
 
     let sourceImage: File | Blob | null = source instanceof File ? source : null;
@@ -124,28 +147,56 @@ export async function POST(request: Request) {
     }
 
     generationId = crypto.randomUUID();
-    const { error: insertError } = await supabase.rpc("create_generation", {
+    const settings = {
+      negativePrompt,
+      steps,
+      guidance,
+      strength,
+      seed,
+      variantCount,
+      size,
+      mode: mask instanceof File ? "inpaint" : sourceImage ? "img2img" : "text2img",
+    };
+    let insertError = (await supabase.rpc("create_generation", {
       p_id: generationId,
       p_prompt: prompt,
       p_model: requestedModel,
       p_parent_generation_id: parentId,
-    });
+      p_settings: settings,
+    })).error;
+    if (insertError?.message.includes("Could not find the function")) {
+      insertError = (await supabase.rpc("create_generation", {
+        p_id: generationId,
+        p_prompt: prompt,
+        p_model: requestedModel,
+        p_parent_generation_id: parentId,
+      })).error;
+    }
     if (insertError) {
       if (insertError.message.includes("20 generations per 24 hours")) {
         return errorResponse(insertError.message, 429);
       }
       console.error("Could not create generation record:", insertError.message);
-      return errorResponse("Could not start this generation.", 500);
+      return errorResponse(`Could not start this generation: ${insertError.message}`, 500);
     }
 
     const inferenceForm = new FormData();
     inferenceForm.set("prompt", prompt);
     inferenceForm.set("size", size);
+    inferenceForm.set("negativePrompt", negativePrompt);
+    inferenceForm.set("steps", String(steps));
+    inferenceForm.set("guidance", String(guidance));
+    inferenceForm.set("strength", String(strength));
+    inferenceForm.set("variantCount", String(variantCount));
+    if (seed !== null) inferenceForm.set("seed", String(seed));
 
     const isEdit = sourceImage !== null;
     if (isEdit) {
       const fileName = source instanceof File ? source.name || "source.png" : "source.png";
       if (sourceImage) inferenceForm.set("image", sourceImage, fileName);
+    }
+    if (mask instanceof File) {
+      inferenceForm.set("mask", mask, "mask.png");
     }
 
     const inferenceUrl = (

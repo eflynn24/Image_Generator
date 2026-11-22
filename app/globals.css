@@ -215,6 +215,23 @@ a { color: inherit; text-decoration: none; }
 .share-state h1 { margin: 5px 0 0; color: #373443; font: 700 22px "Manrope", sans-serif; }
 .share-state p { color: #8f8b99; font-size: 12px; }
 
+/* Advanced generation and edit controls */
+.prompt-tools { display: flex; justify-content: flex-end; margin: -6px 0 12px; }
+.advanced-controls { border-top: 1px solid var(--line); padding: 10px 16px 14px; }
+.advanced-controls summary { color: #777583; font-size: 12px; font-weight: 600; cursor: pointer; }
+.advanced-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-top: 12px; }
+.advanced-grid label { display: grid; gap: 7px; color: #777583; font-size: 10px; }
+.advanced-grid input, .advanced-grid select { width: 100%; min-height: 36px; border: 1px solid #e7e4ec; border-radius: 7px; background: #fff; color: var(--ink); padding: 7px 9px; }
+.mask-editor { position: relative; overflow: hidden; border-radius: 9px; background: #f1eff5; }
+.mask-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; opacity: .55; }
+.mask-tools { display: flex; align-items: center; gap: 10px; margin-top: 9px; color: #777583; font-size: 11px; }
+.mask-tools label { display: flex; align-items: center; gap: 7px; }
+.secondary-button.active { border-color: #9d86e8; background: #f3effe; color: #6848cd; }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.compare-grid div { min-width: 0; }
+.compare-grid span { display: block; margin-bottom: 6px; color: #777583; font-size: 10px; font-weight: 700; text-transform: uppercase; }
+.compare-grid img { width: 100%; border-radius: 9px; }
+
 @media (max-width: 1000px) {
   .sidebar { width: 210px; flex-basis: 210px; }
   .topbar { padding: 0 25px; }
@@ -223,6 +240,7 @@ a { color: inherit; text-decoration: none; }
   .result-card { grid-template-columns: minmax(0, 1fr) 190px; }
 }
 @media (max-width: 760px) {
+  .advanced-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .studio-shell { display: block; }
   .sidebar { width: 100%; height: auto; padding: 13px 17px 8px; border-right: 0; border-bottom: 1px solid var(--line); }
   .sidebar > .brand { margin-bottom: 11px; }
