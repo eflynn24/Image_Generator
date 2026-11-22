@@ -1,0 +1,28 @@
+{
+  "name": "image-studio",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "dev:web": "next dev --hostname 127.0.0.1",
+    "dev:model": "node scripts/run-model.mjs",
+    "dev:local": "concurrently -k -n model,web \"npm:dev:model\" \"npm:dev:web\"",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "lucide-react": "^0.468.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}
