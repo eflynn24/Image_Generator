@@ -36,19 +36,3 @@ Use `docker compose --env-file .env.local logs --follow` to view logs and `docke
 Text-to-image output is up to 768px; edits preserve the source aspect ratio and resize to fit. Compute, electricity, disk use, and any Supabase usage beyond its free tier remain your responsibility.
 
 The app's **Add image** flow supports whole-image prompt edits and brush-mask inpainting. Advanced controls provide negative prompts, seeds, inference steps, prompt guidance, edit strength, and 1–4 variants. Run the latest `supabase/schema.sql` when updating an existing database to enable generation-settings persistence.
-
-## Development without Docker
-
-For local development outside containers, install Node.js 20.9+, Python 3.11+, and a working NVIDIA driver. On Windows run `npm install`, `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-local.ps1`, configure `.env.local`, then start with `npm run dev:local`. On Linux, `bash scripts/install.sh` installs JavaScript and inference dependencies; then configure `.env.local` and run `npm run dev:local`.
-
-## Model and service
-
-- The local FastAPI inference service is in `inference/server.py`.
-- The Next.js API verifies the signed-in user, enforces a 20-generation rolling 24-hour limit, calls the local service, and saves PNGs to a private Supabase bucket.
-- The model is loaded lazily on the first generation, then reused for later requests.
-- Use `npm run dev:web` and `npm run dev:model` separately if you prefer two terminals.
-- `npm run build` and `npm run typecheck` validate the web app.
-
-## Before a commercial launch
-
-Review the model card and applicable license terms, Supabase's current plan limits, and your content policy. Add public-content reporting/review, account and IP abuse controls, billing/cost monitoring for storage, and a deletion/export workflow. The per-account model limit is a starter guardrail, not a substitute for production abuse prevention.
