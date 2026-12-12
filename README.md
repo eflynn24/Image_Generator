@@ -27,7 +27,7 @@ The containers include the web and model runtime, so host Node.js and Python are
    ```
 
    Alternatively, run them with `bash ./install.sh` and `bash ./run.sh`.
-7. Open `http://127.0.0.1:3000`.
+7. Open (http://127.0.0.1:3000)
 
 `install.sh` checks Docker Compose and GPU access, then builds the web and Kandinsky inference containers. `run.sh` starts them in the background. The web app is available on port `3000`; the local inference API is on port `8765`.
 
